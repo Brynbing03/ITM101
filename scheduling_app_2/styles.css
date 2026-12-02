@@ -1465,6 +1465,20 @@ h1 {
 
 }
 
+/* Quick Notes */
+.notes-container { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.note-card, .notes-empty { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 20px; }
+.note-card { min-width: 0; border-top: 4px solid var(--forest); }
+.note-card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+.note-card h3 { color: var(--forest); font-size: 17px; overflow-wrap: anywhere; }
+.note-card p { color: var(--muted); font-size: 14px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.note-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.note-actions button { border: 1px solid var(--border); background: var(--soft); color: var(--text); border-radius: 8px; padding: 7px 9px; font-size: 12px; }
+.note-actions .note-delete { color: var(--forest); }
+.notes-empty { grid-column: 1 / -1; text-align: center; padding: 48px 20px; }
+.notes-empty h3 { margin-bottom: 8px; }
+.notes-empty p { color: var(--muted); margin-bottom: 18px; }
+
 
 .goal-card-top {
 
@@ -2451,7 +2465,7 @@ button:focus-visible, [tabindex]:focus-visible, input:focus-visible, select:focu
  .app { display: block; }
  .sidebar { position: fixed; top: auto; bottom: 0; left: 0; right: 0; width: 100%; height: auto; padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); z-index: 40; background: var(--card); }
  .sidebar .logo, .sidebar .new-task-button, .sidebar-bottom { display: none; }
- .sidebar-nav { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 2px; margin: 0; }
+ .sidebar-nav { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 2px; margin: 0; }
  .nav-item { display: flex; flex-direction: column; gap: 4px; padding: 8px 2px; font-size: 11px; min-height: 54px; }
  .nav-item span:not(.nav-icon):not(.count) { display: inline; }
  .nav-icon { font-size: 18px; }

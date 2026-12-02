@@ -66,6 +66,12 @@
                     <span>Goals</span>
                 </button>
 
+                <button class="nav-item"
+                    onclick="showPage('notes', this)">
+                    <span class="nav-icon">▤</span>
+                    <span>Quick Notes</span>
+                </button>
+
             </nav>
 
             <div class="sidebar-bottom">
@@ -351,8 +357,47 @@
 
             </section>
 
+            <!-- QUICK NOTES -->
+            <section id="notesPage" class="page hidden">
+
+                <div class="page-heading">
+                    <div>
+                        <p class="small-label">CAPTURE IDEAS</p>
+                        <h2>Quick Notes</h2>
+                        <p>Keep short reminders and ideas close to your schedule.</p>
+                    </div>
+                    <button class="primary-button" onclick="openNoteEditor()">+ New Note</button>
+                </div>
+
+                <div id="notesContainer" class="notes-container"></div>
+
+            </section>
+
         </main>
 
+    </div>
+
+    <!-- QUICK NOTE MODAL -->
+    <div id="noteModal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <p class="small-label">QUICK NOTE</p>
+                    <h2 id="noteModalTitle">New Note</h2>
+                </div>
+                <button class="close-button" type="button" onclick="closeNoteEditor()">×</button>
+            </div>
+            <form id="noteForm">
+                <label for="noteTitle">Title</label>
+                <input id="noteTitle" type="text" placeholder="Note title" maxlength="120" required>
+                <label for="noteDescription">Description</label>
+                <textarea id="noteDescription" rows="6" placeholder="Write a quick reminder or idea..." maxlength="2000"></textarea>
+                <div class="right-actions">
+                    <button type="button" class="cancel-button" onclick="closeNoteEditor()">Cancel</button>
+                    <button type="submit" class="save-button">Save Note</button>
+                </div>
+            </form>
+        </div>
     </div>
 
 

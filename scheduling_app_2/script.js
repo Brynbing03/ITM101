@@ -7,6 +7,7 @@ function read(key, fallback) {
 }
 let tasks = read('myDayTasks', []);
 let goals = read('myDayGoals', []);
+let notes = read('myDayQuickNotes', []);
 let completedOccurrences = read('completedOccurrences', {});
 let settings = {startHour: 6, endHour: 24, weekStart: 0, theme: 'forest', ...read('myDaySettings', {})};
 let selectedDate = new Date();
@@ -15,6 +16,7 @@ let goalProgressView = 'month', goalProgressDate = new Date();
 const goalPoolExpanded = {};
 let dayView = read('myDayView', 'timeline') === 'agenda' ? 'agenda' : 'timeline';
 let editingTaskId = null, editingGoalId = null, editingDate = null, draftGoalId = null;
+let editingNoteId = null;
 let undoState = null, lastFocus = null, suppressClickUntil = 0;
 const uid = () => crypto.randomUUID();
 function formatDate(date) {
@@ -38,6 +40,7 @@ function saveAll() {
         localStorage.setItem('myDayGoals', JSON.stringify(goals));
         localStorage.setItem('completedOccurrences', JSON.stringify(completedOccurrences));
         localStorage.setItem('myDaySettings', JSON.stringify(settings));
+        localStorage.setItem('myDayQuickNotes', JSON.stringify(notes));
         localStorage.setItem('myDayInitialized', 'true');
     } catch { notify('Your changes could not be saved. Export a backup before closing this tab.'); }
 }
@@ -54,6 +57,7 @@ function undoChange() {
 }
 if (!Array.isArray(tasks)) tasks = [];
 if (!Array.isArray(goals)) goals = [];
+if (!Array.isArray(notes)) notes = [];
 if (!localStorage.getItem('myDayInitialized')) {
     if (localStorage.getItem('myDayTasks') === null) {
         tasks = [
@@ -177,9 +181,41 @@ function showPage(page) {
         const active = el.dataset.page === page; el.classList.toggle('active',active);
         if (active) el.setAttribute('aria-current','page'); else el.removeAttribute('aria-current');
     });
-    $('pageTitle').textContent = ({today:'Today',inbox:'Inbox',week:'Week',month:'Month',goals:'Goals'})[page];
-    document.querySelector('.date-selector').classList.toggle('hidden',page==='inbox'||page==='goals');
+    $('pageTitle').textContent = ({today:'Today',inbox:'Inbox',week:'Week',month:'Month',goals:'Goals',notes:'Quick Notes'})[page];
+    document.querySelector('.date-selector').classList.toggle('hidden',page==='inbox'||page==='goals'||page==='notes');
     refreshEverything();
+}
+function renderNotes() {
+    if(currentPage !== 'notes') return;
+    const container = $('notesContainer');
+    container.replaceChildren();
+    if(!notes.length) {
+        container.innerHTML = '<div class="notes-empty"><h3>No notes yet</h3><p>Capture an idea, reminder, or detail you want to remember.</p><button class="primary-button" onclick="openNoteEditor()">+ Create your first note</button></div>';
+        return;
+    }
+    notes.forEach(note => {
+        const card = document.createElement('article');
+        card.className = 'note-card';
+        card.innerHTML = `<div class="note-card-header"><h3>${escapeHtml(note.title)}</h3><div class="note-actions"><button type="button" class="note-edit" aria-label="Edit ${escapeHtml(note.title)}">Edit</button><button type="button" class="note-delete" aria-label="Delete ${escapeHtml(note.title)}">Delete</button></div></div><p>${escapeHtml(note.description || 'No description.')}</p>`;
+        card.querySelector('.note-edit').onclick = () => openNoteEditor(note.id);
+        card.querySelector('.note-delete').onclick = () => deleteNote(note.id);
+        container.append(card);
+    });
+}
+function openNoteEditor(id = null) {
+    editingNoteId = id;
+    const note = notes.find(item => item.id === id);
+    $('noteForm').reset();
+    $('noteModalTitle').textContent = note ? 'Edit Note' : 'New Note';
+    if(note) { $('noteTitle').value = note.title; $('noteDescription').value = note.description; }
+    openModal('noteModal');
+}
+function closeNoteEditor() { closeModal('noteModal'); editingNoteId = null; }
+function deleteNote(id) {
+    const note = notes.find(item => item.id === id);
+    if(!note || !confirm(`Delete “${note.title}”?`)) return;
+    notes = notes.filter(item => item.id !== id);
+    saveAll(); renderNotes(); notify('Note deleted.');
 }
 function renderDates() {
     document.querySelector('.date-selector').classList.toggle('single-day', currentPage === 'today');
@@ -563,7 +599,7 @@ function refreshEverything() {
     applyTheme();
     const focused=document.activeElement?.closest('.task-card');
     const focusKey=focused?{id:focused.dataset.taskId,date:focused.dataset.sourceDate}:null;
-    renderDates();renderTimeline();renderAgenda();renderWeek();renderMonth();updateInbox();updateProgress();renderGoalPool();renderGoals();
+    renderDates();renderTimeline();renderAgenda();renderWeek();renderMonth();updateInbox();updateProgress();renderGoalPool();renderGoals();renderNotes();
     if(phoneFocus && !document.querySelector('.modal:not(.hidden)')) {
         const row=[...$('phoneDaySchedule').children].find(el=>el.dataset.taskId===phoneFocus.id&&el.dataset.sourceDate===phoneFocus.date);
         (row?.querySelector(phoneFocus.check?'.phone-schedule-check':'.phone-schedule-edit')||document.querySelector('.header-add')).focus({preventScroll:true});
@@ -808,10 +844,19 @@ document.addEventListener('DOMContentLoaded',()=>{
         saveGoalSchedule(goal,repeat,date,time,getWeekdays('goalWeekdays'),effective);
         saveAll();closeGoalEditor();refreshEverything();notify(repeat==='none'?'Goal saved.':'Goal saved with automatic sessions.',true);
     };
+    $('noteForm').onsubmit=event=>{
+        event.preventDefault();
+        const title=$('noteTitle').value.trim(),description=$('noteDescription').value.trim();
+        if(!title){$('noteTitle').reportValidity();return;}
+        const existing=notes.find(note=>note.id===editingNoteId);
+        if(existing) Object.assign(existing,{title,description,updatedAt:new Date().toISOString()});
+        else notes.unshift({id:uid(),title,description,createdAt:new Date().toISOString()});
+        saveAll();closeNoteEditor();refreshEverything();notify(existing?'Note updated.':'Note saved.');
+    };
     $('themeChoice').onchange=updateThemePreview;
     $('settingsForm').onsubmit=event=>{event.preventDefault();const start=Number($('visibleStart').value),end=Number($('visibleEnd').value);if(start>=end){$('settingsError').textContent='End hour must be later than start hour.';return;}settings={startHour:start,endHour:end,weekStart:Number($('weekStart').value),theme:$('themeChoice').value};saveAll();closeModal('settingsModal');refreshEverything();notify('Settings saved. Hours expand automatically to include your tasks.');};
     $('importFile').onchange=async event=>{const file=event.target.files[0];if(!file)return;try{if(file.size>10*1024*1024)throw Error('Choose a backup smaller than 10 MB.');const data=validateBackup(JSON.parse(await file.text()));remember();({tasks,goals,completedOccurrences,settings}=clone(data));saveAll();closeModal('settingsModal');refreshEverything();notify('Backup restored. You can undo this replacement.',true);}catch(error){$('settingsError').textContent=error.message;}finally{event.target.value='';}};
-    document.querySelectorAll('.modal').forEach(modal=>{modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-labelledby',modal.id==='taskModal'?'modalTitle':modal.id==='goalModal'?'goalModalTitle':'settingsTitle');modal.addEventListener('click',event=>{if(event.target===modal){if(modal.id==='taskModal')closeTaskEditor();else if(modal.id==='goalModal')closeGoalEditor();else closeModal(modal.id);}});});
-    document.addEventListener('keydown',event=>{const modal=document.querySelector('.modal:not(.hidden)');if(!modal)return;if(event.key==='Escape'){if(modal.id==='taskModal')closeTaskEditor();else if(modal.id==='goalModal')closeGoalEditor();else closeModal(modal.id);}if(event.key==='Tab'){const focusable=[...modal.querySelectorAll('button,input,select,textarea,summary,[tabindex="0"]')].filter(el=>!el.disabled&&el.getClientRects().length);const first=focusable[0],last=focusable.at(-1);if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}}});
+    document.querySelectorAll('.modal').forEach(modal=>{modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-labelledby',modal.id==='taskModal'?'modalTitle':modal.id==='goalModal'?'goalModalTitle':modal.id==='noteModal'?'noteModalTitle':'settingsTitle');modal.addEventListener('click',event=>{if(event.target===modal){if(modal.id==='taskModal')closeTaskEditor();else if(modal.id==='goalModal')closeGoalEditor();else if(modal.id==='noteModal')closeNoteEditor();else closeModal(modal.id);}});});
+    document.addEventListener('keydown',event=>{const modal=document.querySelector('.modal:not(.hidden)');if(!modal)return;if(event.key==='Escape'){if(modal.id==='taskModal')closeTaskEditor();else if(modal.id==='goalModal')closeGoalEditor();else if(modal.id==='noteModal')closeNoteEditor();else closeModal(modal.id);}if(event.key==='Tab'){const focusable=[...modal.querySelectorAll('button,input,select,textarea,summary,[tabindex="0"]')].filter(el=>!el.disabled&&el.getClientRects().length);const first=focusable[0],last=focusable.at(-1);if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}}});
     showPage('today');setInterval(()=>{renderNow();updateProgress();},30000);
 });
