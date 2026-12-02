@@ -33,6 +33,10 @@
     --green: var(--jungle);
     --orange: var(--ink);
     --pink: var(--porcelain);
+    --category-school: #2563EB;
+    --category-work: #15803D;
+    --category-personal: #7C3AED;
+    --category-uncategorized: #64748B;
 }
 
 
@@ -1087,6 +1091,21 @@ h1 {
 
 }
 
+/* Task categories use a stable, readable palette independent of the user's theme. */
+.task-card[class*="category-"] { color: var(--text); }
+.task-card.category-school { background: color-mix(in srgb, var(--category-school) 16%, var(--card)); border-color: var(--category-school); }
+.task-card.category-work { background: color-mix(in srgb, var(--category-work) 16%, var(--card)); border-color: var(--category-work); }
+.task-card.category-personal { background: color-mix(in srgb, var(--category-personal) 16%, var(--card)); border-color: var(--category-personal); }
+.task-card.category-uncategorized { background: color-mix(in srgb, var(--category-uncategorized) 14%, var(--card)); border-color: var(--category-uncategorized); }
+
+.task-category-label {
+    display: inline-block;
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .02em;
+}
+
 
 /* =================================
    GENERAL PAGES
@@ -1335,6 +1354,11 @@ h1 {
     cursor: pointer;
 
 }
+
+.week-task.category-school { border-left: 3px solid var(--category-school); background: color-mix(in srgb, var(--category-school) 14%, var(--card)); }
+.week-task.category-work { border-left: 3px solid var(--category-work); background: color-mix(in srgb, var(--category-work) 14%, var(--card)); }
+.week-task.category-personal { border-left: 3px solid var(--category-personal); background: color-mix(in srgb, var(--category-personal) 14%, var(--card)); }
+.week-task.category-uncategorized { border-left: 3px solid var(--category-uncategorized); background: color-mix(in srgb, var(--category-uncategorized) 12%, var(--card)); }
 
 
 /* =================================
@@ -2388,6 +2412,19 @@ form textarea:focus {
 .day-add { border: none; background: transparent; color: var(--forest); padding: 8px 0; }
 .month-day { min-width: 0; background: var(--porcelain); text-align: left; color: var(--text); }
 .month-task-dot { display: block; }
+.category-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 4px 0 14px; color: var(--muted); font-size: 12px; }
+.category-legend-title { font-weight: 700; color: var(--text); }
+.category-legend-item { display: inline-flex; align-items: center; gap: 5px; }
+.category-swatch { width: 10px; height: 10px; border-radius: 50%; flex: 0 0 auto; }
+.category-swatch.school { background: var(--category-school); }
+.category-swatch.work { background: var(--category-work); }
+.category-swatch.personal { background: var(--category-personal); }
+.category-swatch.uncategorized { background: var(--category-uncategorized); }
+.inbox-card[class*="category-"] { border-left: 4px solid var(--category-uncategorized); }
+.inbox-card.category-school { border-left-color: var(--category-school); }
+.inbox-card.category-work { border-left-color: var(--category-work); }
+.inbox-card.category-personal { border-left-color: var(--category-personal); }
+.inbox-card .task-category-label { margin-top: 5px; }
 .goal-schedule { margin-top: 15px; }
 .goal-pool-card { min-width: 0; }
 .goal-pool-name, .goal-card-info h3 { overflow-wrap: anywhere; }

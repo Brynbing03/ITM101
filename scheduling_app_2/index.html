@@ -204,6 +204,13 @@
                 <div id="agendaList" class="agenda-list" hidden></div>
                 <details class="schedule-tips"><summary>How to schedule</summary><p class="form-help"><span class="phone-schedule-help">Use the plus button to add a task. Tap a task to edit its time or duration, or tap its circle to mark it complete.</span><span class="desktop-schedule-help">Click an empty time to add a task. Drag a task to move it; drag its bottom edge to resize. Keyboard: Enter to edit, arrows to move, Shift + arrows to resize. Moving a repeating task changes only that occurrence.</span></p></details>
                 <div id="untimedTasks" class="untimed-tasks"></div>
+                <div class="category-legend" aria-label="Task category color legend">
+                    <span class="category-legend-title">Categories</span>
+                    <span class="category-legend-item"><span class="category-swatch school" aria-hidden="true"></span>School</span>
+                    <span class="category-legend-item"><span class="category-swatch work" aria-hidden="true"></span>Work</span>
+                    <span class="category-legend-item"><span class="category-swatch personal" aria-hidden="true"></span>Personal</span>
+                    <span class="category-legend-item"><span class="category-swatch uncategorized" aria-hidden="true"></span>Uncategorized</span>
+                </div>
                 <!-- DAILY TIMELINE -->
                 <div id="phoneDaySchedule" class="phone-day-schedule" aria-label="Day schedule"></div>
                 <button class="phone-schedule-add" type="button" aria-label="Add task" onclick="openTaskEditor()">+</button>
@@ -274,6 +281,14 @@
 
                     </div>
 
+                </div>
+
+                <div class="category-legend" aria-label="Task category color legend">
+                    <span class="category-legend-title">Categories</span>
+                    <span class="category-legend-item"><span class="category-swatch school" aria-hidden="true"></span>School</span>
+                    <span class="category-legend-item"><span class="category-swatch work" aria-hidden="true"></span>Work</span>
+                    <span class="category-legend-item"><span class="category-swatch personal" aria-hidden="true"></span>Personal</span>
+                    <span class="category-legend-item"><span class="category-swatch uncategorized" aria-hidden="true"></span>Uncategorized</span>
                 </div>
 
                 <div id="weekContainer"
@@ -480,6 +495,14 @@
                     </div>
 
                 </div>
+
+                <label for="taskCategory">Category</label>
+                <select id="taskCategory">
+                    <option value="uncategorized">Uncategorized</option>
+                    <option value="school">School</option>
+                    <option value="work">Work</option>
+                    <option value="personal">Personal</option>
+                </select>
 
 
                 <!-- DURATION / ICON -->

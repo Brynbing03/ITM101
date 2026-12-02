@@ -18,6 +18,13 @@ let dayView = read('myDayView', 'timeline') === 'agenda' ? 'agenda' : 'timeline'
 let editingTaskId = null, editingGoalId = null, editingDate = null, draftGoalId = null;
 let editingNoteId = null;
 let undoState = null, lastFocus = null, suppressClickUntil = 0;
+const taskCategories = Object.freeze({
+    school: {label: 'School', className: 'school'},
+    work: {label: 'Work', className: 'work'},
+    personal: {label: 'Personal', className: 'personal'},
+    uncategorized: {label: 'Uncategorized', className: 'uncategorized'}
+});
+function categoryInfo(task) { return taskCategories[task?.category] || taskCategories.uncategorized; }
 const uid = () => crypto.randomUUID();
 function formatDate(date) {
     return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
@@ -279,7 +286,8 @@ function renderTimeline() {
     const visible = items.filter(i=>i.start<end && i.end>start).map(i=>({...i,start:Math.max(start,i.start),end:Math.min(end,i.end)}));
     for (const item of layoutIntervals(visible)) {
         const {task} = item, card = document.createElement('div'), done = isTaskCompleted(task,task.sourceDate);
-        card.className=`task-card ${task.color||'purple'}${done?' completed':''}${item.end-item.start<=30?' compact':''}`;
+        const category = categoryInfo(task);
+        card.className=`task-card ${task.color||'purple'} category-${category.className}${done?' completed':''}${item.end-item.start<=30?' compact':''}`;
         card.style.top=`${15+(item.start-start)*65/60}px`;
         card.style.height=`${Math.max(14,(item.end-item.start)*65/60-2)}px`;
         card.style.left=`calc(var(--timeline-gutter) + (100% - var(--timeline-gutter) - 15px) * ${item.column/item.columns})`;
@@ -288,7 +296,7 @@ function renderTimeline() {
         card.dataset.taskId=String(task.id);card.dataset.sourceDate=task.sourceDate;
         const label=`${task.name}, ${formatTime(task.time)}, ${formatDuration(task.duration)}${item.carry?', continued from previous day':''}`;
         card.setAttribute('aria-label',`${label}. Enter to edit. Arrow keys move by 15 minutes; Shift and arrows resize.`); card.title=label;
-        card.innerHTML=`<button class="task-checkbox ${done?'checked':''}" aria-label="${done?'Mark incomplete':'Mark complete'}" aria-pressed="${done}">${done?'✓':''}</button><div class="task-info"><div class="task-name">${escapeHtml(task.name)}</div><div class="task-time">${item.carry?'Continued · ':''}${formatTime(task.time)} · ${formatDuration(task.duration)}${minutes(task.time)+task.duration>1440?' · next day':''}${task.goalId?' · 🎯':''}</div></div>${task.icon ? `<div class="task-icon">${escapeHtml(task.icon)}</div>` : ''}<span class="resize-handle" aria-hidden="true"></span>`;
+        card.innerHTML=`<button class="task-checkbox ${done?'checked':''}" aria-label="${done?'Mark incomplete':'Mark complete'}" aria-pressed="${done}">${done?'✓':''}</button><div class="task-info"><div class="task-name">${escapeHtml(task.name)}</div><div class="task-time">${item.carry?'Continued · ':''}${formatTime(task.time)} · ${formatDuration(task.duration)}${minutes(task.time)+task.duration>1440?' · next day':''}${task.goalId?' · 🎯':''}</div><span class="task-category-label">${category.label}</span></div>${task.icon ? `<div class="task-icon">${escapeHtml(task.icon)}</div>` : ''}<span class="resize-handle" aria-hidden="true"></span>`;
         card.onclick=()=>{if(Date.now()>suppressClickUntil) openTaskEditor(false,task.id,task.sourceDate);};
         card.querySelector('.task-checkbox').onclick=event=>{event.stopPropagation(); toggleTask(task.id,task.sourceDate);};
         card.onkeydown=event=>{
@@ -338,7 +346,7 @@ function renderPhoneSchedule(items) {
         edit.setAttribute('aria-label',`Edit ${task.name}, ${time.textContent}, ${formatDuration(task.duration)}`);
         const name=document.createElement('strong');name.textContent=task.name;
         const detail=document.createElement('span');detail.className='phone-schedule-detail';
-        detail.textContent=`${item.carry?'Continued · ':''}${formatDuration(task.duration)}${recurring(task)?' · Repeats':''}${minutes(task.time)+task.duration>1440?' · next day':''}${task.goalId?' · Goal session':''}`;
+        detail.textContent=`${categoryInfo(task).label} · ${item.carry?'Continued · ':''}${formatDuration(task.duration)}${recurring(task)?' · Repeats':''}${minutes(task.time)+task.duration>1440?' · next day':''}${task.goalId?' · Goal session':''}`;
         edit.append(name,detail);edit.onclick=()=>{if(Date.now()>suppressClickUntil)openTaskEditor(false,task.id,task.sourceDate);};
         const check=document.createElement('button');check.type='button';check.className='phone-schedule-check';
         check.setAttribute('aria-label',`${done?'Mark incomplete':'Mark complete'}: ${task.name}`);check.setAttribute('aria-pressed',String(done));
@@ -375,7 +383,7 @@ function renderAgenda() {
         check.setAttribute('aria-pressed', String(done));
         check.onclick = () => toggleTask(task.id,task.sourceDate);
         const edit = document.createElement('button'); edit.className = 'agenda-edit'+(done?' completed':'');
-        edit.innerHTML = `<span class="agenda-time">${task.time ? formatTime(task.time) : 'Any time'}</span><span><strong>${escapeHtml(task.name)}</strong><small>${task.time ? formatDuration(task.duration) : 'Choose a time'}${recurring(task)?' · Repeats':''}</small></span><span aria-hidden="true">›</span>`;
+        edit.innerHTML = `<span class="agenda-time">${task.time ? formatTime(task.time) : 'Any time'}</span><span><strong>${escapeHtml(task.name)}</strong><small><span class="task-category-label">${categoryInfo(task).label}</span> · ${task.time ? formatDuration(task.duration) : 'Choose a time'}${recurring(task)?' · Repeats':''}</small></span><span aria-hidden="true">›</span>`;
         edit.onclick = () => openTaskEditor(false,task.id,task.sourceDate);
         row.append(check,edit);list.append(row);
     }
@@ -419,8 +427,8 @@ function renderNow() {
     $('upNext').textContent=next?`${today && next.start<=value?'Now':'Up next'}: ${next.task.name} · ${formatTime(next.task.time)}`:'No more scheduled tasks';
 }
 function taskButton(task,date,prefix='') {
-    const button=document.createElement('button'); button.className='week-task';
-    button.textContent=`${isTaskCompleted(task,task.sourceDate)?'✓ ':''}${prefix || formatTime(task.time)} ${task.name}`;
+    const button=document.createElement('button'), category=categoryInfo(task); button.className=`week-task category-${category.className}`;
+    button.innerHTML=`<span class="week-task-title">${isTaskCompleted(task,task.sourceDate)?'✓ ':''}${escapeHtml(prefix || formatTime(task.time))} ${escapeHtml(task.name)}</span><span class="task-category-label">${category.label}</span>`;
     button.onclick=()=>openTaskEditor(false,task.id,task.sourceDate||date);return button;
 }
 function renderWeek() {
@@ -451,7 +459,7 @@ function renderMonth() {
 function updateInbox() {
     const inbox=tasks.filter(t=>t.inbox||!t.date);$('inboxCount').textContent=inbox.length;$('inboxTasks').replaceChildren();
     if(!inbox.length){$('inboxTasks').innerHTML='<p class="empty-message">Your inbox is empty.</p>';return;}
-    for(const task of inbox){const card=document.createElement('button');card.className='inbox-card';card.innerHTML=`${task.icon ? `<span class="inbox-icon">${escapeHtml(task.icon)}</span>` : ''}<span class="inbox-info"><strong>${escapeHtml(task.name)}</strong><span>${escapeHtml(task.notes||'Choose a date to schedule this task.')}</span></span>`;card.onclick=()=>openTaskEditor(true,task.id);$('inboxTasks').append(card);}
+    for(const task of inbox){const card=document.createElement('button');card.className=`inbox-card category-${categoryInfo(task).className}`;card.innerHTML=`${task.icon ? `<span class="inbox-icon">${escapeHtml(task.icon)}</span>` : ''}<span class="inbox-info"><strong>${escapeHtml(task.name)}</strong><span class="task-category-label">${categoryInfo(task).label}</span><span>${escapeHtml(task.notes||'Choose a date to schedule this task.')}</span></span>`;card.onclick=()=>openTaskEditor(true,task.id);$('inboxTasks').append(card);}
 }
 function updateProgress() {
     const list=tasksOnDate(formatDate(new Date())),done=list.filter(t=>isTaskCompleted(t,t.sourceDate)).length;
@@ -657,6 +665,7 @@ function openTaskEditor(inbox=false,id=null,sourceDate=null,initialTime=null) {
     if(id!==null){const base=tasks.find(t=>t.id===id);if(!base)return;editingDate ||= base.date;const task=occurrence(base,editingDate)||base;
         $('taskName').value=task.name;$('taskDate').value=task.date||'';$('taskTime').value=task.time||'';setSelect('taskDuration',task.duration);setSelect('taskIcon',task.icon || '');$('taskRepeat').value=base.repeat||'none';$('taskNotes').value=task.notes||'';
         document.querySelector(`input[name="color"][value="${task.color||'purple'}"]`).checked=true;
+        $('taskCategory').value=task.category || 'uncategorized';
         if(recurring(base)){$('taskScopeRow').classList.remove('hidden');$('taskScope').value='occurrence';}
         if(task.goalId){draftGoalId=task.goalId;showGoalNotice(task.goalId);}
     }
@@ -725,7 +734,7 @@ function deleteCurrentGoal(){if(editingGoalId===null)return;remember();goals=goa
 function openSettings() {$('visibleStart').value=settings.startHour;$('visibleEnd').value=settings.endHour;$('weekStart').value=settings.weekStart;$('themeChoice').value=themeMeta[settings.theme]?settings.theme:'forest';updateThemePreview();$('settingsError').textContent='';openModal('settingsModal');}
 function exportBackup(){const blob=new Blob([JSON.stringify({version:2,exportedAt:new Date().toISOString(),tasks,goals,completedOccurrences,settings},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=`my-day-${formatDate(new Date())}.json`;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);notify('Backup exported.');}
 function validateBackup(data){
-    const colors=['purple','blue','green','orange','pink'],repeats=['none','daily','weekdays','weekly','monthly','custom'];
+    const colors=['purple','blue','green','orange','pink'],categories=['school','work','personal','uncategorized'],repeats=['none','daily','weekdays','weekly','monthly','custom'];
     const date=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&!isNaN(parseDate(v))&&formatDate(parseDate(v))===v;
     const time=v=>v===''||typeof v==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(v);
     const id=v=>typeof v==='string'&&v.length>0||typeof v==='number'&&Number.isFinite(v);
@@ -734,8 +743,8 @@ function validateBackup(data){
     if(!object(data)||data.version!==2||!Array.isArray(data.tasks)||!Array.isArray(data.goals)||!object(data.completedOccurrences)||!object(data.settings))throw Error('Choose a valid My Day version 2 backup.');
     if(data.tasks.length>10000||data.goals.length>1000)throw Error('This backup is too large.');
     for(const goal of data.goals)if(!object(goal)||!id(goal.id)||typeof goal.name!=='string'||!goal.name.trim()||!Number.isInteger(goal.target)||goal.target<1||!['day','week','month','year'].includes(goal.period)||!duration(goal.duration)||!colors.includes(goal.color)||typeof goal.icon!=='string'||typeof goal.description!=='string')throw Error('A goal in this backup is invalid.');
-    for(const task of data.tasks){if(!object(task)||!id(task.id)||typeof task.name!=='string'||!task.name.trim()||!(task.date===''||date(task.date))||!time(task.time)||!duration(task.duration)||!colors.includes(task.color)||typeof task.icon!=='string'||typeof task.notes!=='string'||!repeats.includes(task.repeat)||typeof task.inbox!=='boolean'||task.goalId!=null&&!data.goals.some(g=>g.id===task.goalId))throw Error('A task in this backup is invalid.');
-        if(task.exceptions){if(!object(task.exceptions))throw Error('Invalid occurrence exceptions.');for(const [key,value] of Object.entries(task.exceptions)){if(!date(key)||!object(value)||Object.keys(value).some(k=>!['deleted','date','time','duration','name','notes','icon','color','inbox'].includes(k))||value.date!==undefined&&!date(value.date)||value.time!==undefined&&!time(value.time)||value.duration!==undefined&&!duration(value.duration)||value.color!==undefined&&!colors.includes(value.color)||['name','notes','icon'].some(k=>value[k]!==undefined&&typeof value[k]!=='string')||value.deleted!==undefined&&typeof value.deleted!=='boolean'||value.inbox!==undefined&&typeof value.inbox!=='boolean')throw Error('Invalid occurrence exception.');}}
+    for(const task of data.tasks){if(!object(task)||!id(task.id)||typeof task.name!=='string'||!task.name.trim()||!(task.date===''||date(task.date))||!time(task.time)||!duration(task.duration)||!colors.includes(task.color)||task.category!==undefined&&!categories.includes(task.category)||typeof task.icon!=='string'||typeof task.notes!=='string'||!repeats.includes(task.repeat)||typeof task.inbox!=='boolean'||task.goalId!=null&&!data.goals.some(g=>g.id===task.goalId))throw Error('A task in this backup is invalid.');
+        if(task.exceptions){if(!object(task.exceptions))throw Error('Invalid occurrence exceptions.');for(const [key,value] of Object.entries(task.exceptions)){if(!date(key)||!object(value)||Object.keys(value).some(k=>!['deleted','date','time','duration','name','notes','icon','color','category','inbox'].includes(k))||value.date!==undefined&&!date(value.date)||value.time!==undefined&&!time(value.time)||value.duration!==undefined&&!duration(value.duration)||value.color!==undefined&&!colors.includes(value.color)||value.category!==undefined&&!categories.includes(value.category)||['name','notes','icon'].some(k=>value[k]!==undefined&&typeof value[k]!=='string')||value.deleted!==undefined&&typeof value.deleted!=='boolean'||value.inbox!==undefined&&typeof value.inbox!=='boolean')throw Error('Invalid occurrence exception.');}}
     }
     if(new Set(data.tasks.map(t=>t.id)).size!==data.tasks.length||new Set(data.goals.map(g=>g.id)).size!==data.goals.length)throw Error('Duplicate IDs in backup.');
     for(const task of data.tasks) {
@@ -812,7 +821,7 @@ document.addEventListener('DOMContentLoaded',()=>{
         event.preventDefault();const name=$('taskName').value.trim(),date=$('taskDate').value,time=$('taskTime').value,duration=Number($('taskDuration').value);
         if(!name){$('taskName').setCustomValidity('Enter a task name.');$('taskName').reportValidity();return;}
         if(!Number.isInteger(duration)||duration<15||duration>1440)return;
-        const values={name,date,time,duration,icon:$('taskIcon').value,color:document.querySelector('input[name="color"]:checked').value,notes:$('taskNotes').value.trim(),inbox:!date};
+        const values={name,date,time,duration,icon:$('taskIcon').value,color:document.querySelector('input[name="color"]:checked').value,category:$('taskCategory').value || 'uncategorized',notes:$('taskNotes').value.trim(),inbox:!date};
         const base=tasks.find(t=>t.id===editingTaskId),repeat=$('taskRepeat').value,repeatDays=getWeekdays('taskWeekdays');
         const single=base&&recurring(base)&&$('taskScope').value==='occurrence';
         if(!single && repeat==='custom' && (!repeatDays.length || !date)) {notify('Choose a starting date and at least one weekday.');return;}
