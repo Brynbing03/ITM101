@@ -1,0 +1,14 @@
+{
+  "hosting": {
+    "public": "scheduling_app_2",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/Archive.zip",
+      "**/*-tests.cjs",
+      "**/*.test.*"
+    ],
+    "cleanUrls": true,
+    "trailingSlash": false
+  }
+}
