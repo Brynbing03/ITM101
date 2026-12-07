@@ -35,39 +35,33 @@
 
             <nav class="sidebar-nav">
 
-                <button class="nav-item active"
-                    onclick="showPage('today', this)">
+                <button class="nav-item active" onclick="showPage('today', this)">
                     <span class="nav-icon">☀</span>
                     <span>Today</span>
                 </button>
 
-                <button class="nav-item"
-                    onclick="showPage('inbox', this)">
+                <button class="nav-item" onclick="showPage('inbox', this)">
                     <span class="nav-icon">▱</span>
                     <span>Inbox</span>
                     <span id="inboxCount" class="count">0</span>
                 </button>
 
-                <button class="nav-item"
-                    onclick="showPage('week', this)">
+                <button class="nav-item" onclick="showPage('week', this)">
                     <span class="nav-icon">▦</span>
                     <span>Week</span>
                 </button>
 
-                <button class="nav-item"
-                    onclick="showPage('month', this)">
+                <button class="nav-item" onclick="showPage('month', this)">
                     <span class="nav-icon">▣</span>
                     <span>Month</span>
                 </button>
 
-                <button class="nav-item"
-                    onclick="showPage('goals', this)">
+                <button class="nav-item" onclick="showPage('goals', this)">
                     <span class="nav-icon">◎</span>
                     <span>Goals</span>
                 </button>
 
-                <button class="nav-item"
-                    onclick="showPage('notes', this)">
+                <button class="nav-item" onclick="showPage('notes', this)">
                     <span class="nav-icon">▤</span>
                     <span>Quick Notes</span>
                 </button>
@@ -77,13 +71,21 @@
             <div class="sidebar-bottom">
 
                 <div class="progress-title">
-                    <span>Today's Progress</span>
-                    <span id="progressPercent">0%</span>
+                    <span id="sidebarProgressLabel">Today's Progress</span>
+                    <span>
+                        <span id="progressCount">0 of 0 tasks</span>
+                        ·
+                        <span id="progressPercent">0%</span>
+                    </span>
                 </div>
 
                 <div class="progress-bar">
                     <div id="progressFill"></div>
                 </div>
+
+                <p id="progressMessage" class="progress-message">
+                    No tasks scheduled
+                </p>
 
             </div>
 
@@ -103,8 +105,7 @@
 
                 <div class="topbar-actions">
 
-                    <button class="today-button"
-                        onclick="goToToday()">
+                    <button class="today-button" onclick="goToToday()">
                         Today
                     </button>
 
@@ -121,18 +122,15 @@
             <!-- DATE SELECTOR -->
             <section class="date-selector">
 
-                <button class="date-arrow"
-                    onclick="changeDate(-1)">
+                <button class="date-arrow" onclick="changeDate(-1)">
                     ‹
                 </button>
 
                 <label class="date-jump">Go to date<input id="jumpDate" type="date" aria-label="Go to date"></label>
-                <div id="dateContainer"
-                    class="dates">
+                <div id="dateContainer" class="dates">
                 </div>
 
-                <button class="date-arrow"
-                    onclick="changeDate(1)">
+                <button class="date-arrow" onclick="changeDate(1)">
                     ›
                 </button>
 
@@ -160,6 +158,38 @@
                             0 tasks
                         </span>
                     </div>
+                    <section class="today-progress-card" aria-labelledby="mainProgressHeading">
+
+                        <div class="today-progress-header">
+                            <div>
+                                <p class="small-label">PROGRESS TRACKING</p>
+                                <h3 id="mainProgressHeading">Today's Progress</h3>
+                            </div>
+
+                            <label class="progress-period-label">
+                                View:
+                                <select id="progressPeriod">
+                                    <option value="day">Today</option>
+                                    <option value="week">This week</option>
+                                    <option value="month">This month</option>
+                                </select>
+                            </label>
+                        </div>
+
+                        <div class="main-progress-title">
+                            <span id="mainProgressCount">0 of 0 tasks</span>
+                            <strong id="mainProgressPercent">0%</strong>
+                        </div>
+
+                        <div class="main-progress-bar">
+                            <div id="mainProgressFill"></div>
+                        </div>
+
+                        <p id="mainProgressMessage" class="progress-message">
+                            No tasks scheduled
+                        </p>
+
+                    </section>
 
                 </div>
 
@@ -183,41 +213,50 @@
                             </p>
                         </div>
 
-                        <button
-                            class="goal-view-button"
-                            onclick="showPage('goals')"
-                        >
+                        <button class="goal-view-button" onclick="showPage('goals')">
                             View Goals
                         </button>
 
                     </div>
 
-                    <div id="goalPool"
-                        class="goal-pool">
+                    <div id="goalPool" class="goal-pool">
                     </div>
 
                 </div>
 
 
                 <p id="upNext" class="up-next" aria-live="polite"></p>
-                <div class="view-switch" role="group" aria-label="Schedule view"><button id="timelineView" onclick="setDayView('timeline')">Timeline</button><button id="agendaView" onclick="setDayView('agenda')">Agenda</button></div>
+                <div class="view-switch" role="group" aria-label="Schedule view"><button id="timelineView"
+                        onclick="setDayView('timeline')">Timeline</button><button id="agendaView"
+                        onclick="setDayView('agenda')">Agenda</button></div>
                 <div id="agendaList" class="agenda-list" hidden></div>
-                <details class="schedule-tips"><summary>How to schedule</summary><p class="form-help"><span class="phone-schedule-help">Use the plus button to add a task. Tap a task to edit its time or duration, or tap its circle to mark it complete.</span><span class="desktop-schedule-help">Click an empty time to add a task. Drag a task to move it; drag its bottom edge to resize. Keyboard: Enter to edit, arrows to move, Shift + arrows to resize. Moving a repeating task changes only that occurrence.</span></p></details>
+                <details class="schedule-tips">
+                    <summary>How to schedule</summary>
+                    <p class="form-help"><span class="phone-schedule-help">Use the plus button to add a task. Tap a task
+                            to edit its time or duration, or tap its circle to mark it complete.</span><span
+                            class="desktop-schedule-help">Click an empty time to add a task. Drag a task to move it;
+                            drag its bottom edge to resize. Keyboard: Enter to edit, arrows to move, Shift + arrows to
+                            resize. Moving a repeating task changes only that occurrence.</span></p>
+                </details>
                 <div id="untimedTasks" class="untimed-tasks"></div>
                 <div class="category-legend" aria-label="Task category color legend">
                     <span class="category-legend-title">Categories</span>
-                    <span class="category-legend-item"><span class="category-swatch school" aria-hidden="true"></span>School</span>
-                    <span class="category-legend-item"><span class="category-swatch work" aria-hidden="true"></span>Work</span>
-                    <span class="category-legend-item"><span class="category-swatch personal" aria-hidden="true"></span>Personal</span>
-                    <span class="category-legend-item"><span class="category-swatch uncategorized" aria-hidden="true"></span>Uncategorized</span>
+                    <span class="category-legend-item"><span class="category-swatch school"
+                            aria-hidden="true"></span>School</span>
+                    <span class="category-legend-item"><span class="category-swatch work"
+                            aria-hidden="true"></span>Work</span>
+                    <span class="category-legend-item"><span class="category-swatch personal"
+                            aria-hidden="true"></span>Personal</span>
+                    <span class="category-legend-item"><span class="category-swatch uncategorized"
+                            aria-hidden="true"></span>Uncategorized</span>
                 </div>
                 <!-- DAILY TIMELINE -->
                 <div id="phoneDaySchedule" class="phone-day-schedule" aria-label="Day schedule"></div>
-                <button class="phone-schedule-add" type="button" aria-label="Add task" onclick="openTaskEditor()">+</button>
+                <button class="phone-schedule-add" type="button" aria-label="Add task"
+                    onclick="openTaskEditor()">+</button>
                 <div class="timeline-container">
 
-                    <div id="timeline"
-                        class="timeline">
+                    <div id="timeline" class="timeline">
                     </div>
 
                 </div>
@@ -226,8 +265,7 @@
 
 
             <!-- INBOX -->
-            <section id="inboxPage"
-                class="page hidden">
+            <section id="inboxPage" class="page hidden">
 
                 <div class="page-heading">
 
@@ -245,23 +283,20 @@
 
                     </div>
 
-                    <button class="primary-button"
-                        onclick="openTaskEditor(true)">
+                    <button class="primary-button" onclick="openTaskEditor(true)">
                         + Add Task
                     </button>
 
                 </div>
 
-                <div id="inboxTasks"
-                    class="inbox-tasks">
+                <div id="inboxTasks" class="inbox-tasks">
                 </div>
 
             </section>
 
 
             <!-- WEEK -->
-            <section id="weekPage"
-                class="page hidden">
+            <section id="weekPage" class="page hidden">
 
                 <div class="page-heading">
 
@@ -285,22 +320,24 @@
 
                 <div class="category-legend" aria-label="Task category color legend">
                     <span class="category-legend-title">Categories</span>
-                    <span class="category-legend-item"><span class="category-swatch school" aria-hidden="true"></span>School</span>
-                    <span class="category-legend-item"><span class="category-swatch work" aria-hidden="true"></span>Work</span>
-                    <span class="category-legend-item"><span class="category-swatch personal" aria-hidden="true"></span>Personal</span>
-                    <span class="category-legend-item"><span class="category-swatch uncategorized" aria-hidden="true"></span>Uncategorized</span>
+                    <span class="category-legend-item"><span class="category-swatch school"
+                            aria-hidden="true"></span>School</span>
+                    <span class="category-legend-item"><span class="category-swatch work"
+                            aria-hidden="true"></span>Work</span>
+                    <span class="category-legend-item"><span class="category-swatch personal"
+                            aria-hidden="true"></span>Personal</span>
+                    <span class="category-legend-item"><span class="category-swatch uncategorized"
+                            aria-hidden="true"></span>Uncategorized</span>
                 </div>
 
-                <div id="weekContainer"
-                    class="week-container">
+                <div id="weekContainer" class="week-container">
                 </div>
 
             </section>
 
 
             <!-- MONTH -->
-            <section id="monthPage"
-                class="page hidden">
+            <section id="monthPage" class="page hidden">
 
                 <div class="page-heading">
 
@@ -322,16 +359,14 @@
 
                 </div>
 
-                <div id="monthContainer"
-                    class="month-container">
+                <div id="monthContainer" class="month-container">
                 </div>
 
             </section>
 
 
             <!-- GOALS -->
-            <section id="goalsPage"
-                class="page hidden">
+            <section id="goalsPage" class="page hidden">
 
                 <div class="page-heading">
 
@@ -351,23 +386,29 @@
 
                     </div>
 
-                    <button class="primary-button"
-                        onclick="openGoalEditor()">
+                    <button class="primary-button" onclick="openGoalEditor()">
                         + New Goal
                     </button>
 
                 </div>
 
                 <div class="goal-report-controls">
-                    <div class="view-switch" role="group" aria-label="Goal progress period"><button id="goalMonthView" onclick="setGoalProgressView('month')">Month</button><button id="goalYearView" onclick="setGoalProgressView('year')">Year</button></div>
-                    <div class="goal-report-navigation"><button type="button" aria-label="Previous progress period" onclick="changeGoalProgressPeriod(-1)">&lsaquo;</button><strong id="goalProgressHeading" aria-live="polite"></strong><button type="button" aria-label="Next progress period" onclick="changeGoalProgressPeriod(1)">&rsaquo;</button></div>
+                    <div class="view-switch" role="group" aria-label="Goal progress period"><button id="goalMonthView"
+                            onclick="setGoalProgressView('month')">Month</button><button id="goalYearView"
+                            onclick="setGoalProgressView('year')">Year</button></div>
+                    <div class="goal-report-navigation"><button type="button" aria-label="Previous progress period"
+                            onclick="changeGoalProgressPeriod(-1)">&lsaquo;</button><strong id="goalProgressHeading"
+                            aria-live="polite"></strong><button type="button" aria-label="Next progress period"
+                            onclick="changeGoalProgressPeriod(1)">&rsaquo;</button></div>
                 </div>
-                <p class="form-help">Monthly and yearly targets count planned recurrence dates, or prorate flexible targets across calendar days. Donut charts show completed sessions only; scheduled sessions are listed separately. Earlier targets are preserved when you change frequency.</p>
+                <p class="form-help">Monthly and yearly targets count planned recurrence dates, or prorate flexible
+                    targets across calendar days. Donut charts show completed sessions only; scheduled sessions are
+                    listed separately. Earlier targets are preserved when you change frequency.</p>
                 <div id="goalProgressSummary" class="goal-report-summary" aria-live="polite"></div>
-                <div id="goalYearChart" class="goal-year-chart" hidden aria-label="Monthly completed goal sessions"></div>
+                <div id="goalYearChart" class="goal-year-chart" hidden aria-label="Monthly completed goal sessions">
+                </div>
                 <h3 class="all-goals-heading">All goals</h3>
-                <div id="goalsContainer"
-                    class="goals-container">
+                <div id="goalsContainer" class="goals-container">
                 </div>
 
             </section>
@@ -406,7 +447,8 @@
                 <label for="noteTitle">Title</label>
                 <input id="noteTitle" type="text" placeholder="Note title" maxlength="120" required>
                 <label for="noteDescription">Description</label>
-                <textarea id="noteDescription" rows="6" placeholder="Write a quick reminder or idea..." maxlength="2000"></textarea>
+                <textarea id="noteDescription" rows="6" placeholder="Write a quick reminder or idea..."
+                    maxlength="2000"></textarea>
                 <div class="right-actions">
                     <button type="button" class="cancel-button" onclick="closeNoteEditor()">Cancel</button>
                     <button type="submit" class="save-button">Save Note</button>
@@ -420,8 +462,7 @@
          TASK MODAL
     ====================================================== -->
 
-    <div id="taskModal"
-        class="modal hidden">
+    <div id="taskModal" class="modal hidden">
 
         <div class="modal-content">
 
@@ -439,8 +480,7 @@
 
                 </div>
 
-                <button class="close-button"
-                    onclick="closeTaskEditor()">
+                <button class="close-button" onclick="closeTaskEditor()">
                     ×
                 </button>
 
@@ -455,12 +495,7 @@
                     Task name
                 </label>
 
-                <input
-                    type="text"
-                    id="taskName"
-                    placeholder="What do you need to do?"
-                    required
-                >
+                <input type="text" id="taskName" placeholder="What do you need to do?" required>
 
 
                 <!-- DATE / TIME -->
@@ -473,10 +508,7 @@
                             Date
                         </label>
 
-                        <input
-                            type="date"
-                            id="taskDate"
-                        >
+                        <input type="date" id="taskDate">
 
                     </div>
 
@@ -486,11 +518,7 @@
                             Start time
                         </label>
 
-                        <input
-                            type="time"
-                            id="taskTime"
-                            value="09:00"
-                        >
+                        <input type="time" id="taskTime" value="09:00">
 
                     </div>
 
@@ -630,10 +658,14 @@
                 </select>
 
 
-                <div id="taskWeekdays" class="weekday-picker" role="group" aria-label="Repeat task on these weekdays" hidden></div>
+                <div id="taskWeekdays" class="weekday-picker" role="group" aria-label="Repeat task on these weekdays"
+                    hidden></div>
                 <div id="taskScopeRow" class="hidden">
                     <label for="taskScope">Apply changes or deletion to</label>
-                    <select id="taskScope"><option value="occurrence">This occurrence</option><option value="series">The whole series</option></select>
+                    <select id="taskScope">
+                        <option value="occurrence">This occurrence</option>
+                        <option value="series">The whole series</option>
+                    </select>
                     <p id="scopeHelp" class="form-help"></p>
                 </div>
                 <!-- COLOR -->
@@ -646,12 +678,7 @@
 
                     <label class="color-option">
 
-                        <input
-                            type="radio"
-                            name="color"
-                            value="purple"
-                            checked
-                        >
+                        <input type="radio" name="color" value="purple" checked>
 
                         <span class="color-dot purple">
                         </span>
@@ -661,11 +688,7 @@
 
                     <label class="color-option">
 
-                        <input
-                            type="radio"
-                            name="color"
-                            value="blue"
-                        >
+                        <input type="radio" name="color" value="blue">
 
                         <span class="color-dot blue">
                         </span>
@@ -675,11 +698,7 @@
 
                     <label class="color-option">
 
-                        <input
-                            type="radio"
-                            name="color"
-                            value="green"
-                        >
+                        <input type="radio" name="color" value="green">
 
                         <span class="color-dot green">
                         </span>
@@ -689,11 +708,7 @@
 
                     <label class="color-option">
 
-                        <input
-                            type="radio"
-                            name="color"
-                            value="orange"
-                        >
+                        <input type="radio" name="color" value="orange">
 
                         <span class="color-dot orange">
                         </span>
@@ -703,11 +718,7 @@
 
                     <label class="color-option">
 
-                        <input
-                            type="radio"
-                            name="color"
-                            value="pink"
-                        >
+                        <input type="radio" name="color" value="pink">
 
                         <span class="color-dot pink">
                         </span>
@@ -723,17 +734,12 @@
                     Notes
                 </label>
 
-                <textarea
-                    id="taskNotes"
-                    placeholder="Add some notes..."
-                    rows="3"
-                ></textarea>
+                <textarea id="taskNotes" placeholder="Add some notes..." rows="3"></textarea>
 
 
                 <!-- GOAL TASK INFORMATION -->
 
-                <div id="goalTaskNotice"
-                    class="goal-task-notice hidden">
+                <div id="goalTaskNotice" class="goal-task-notice hidden">
                 </div>
 
 
@@ -741,30 +747,18 @@
 
                 <div class="form-actions">
 
-                    <button
-                        type="button"
-                        id="deleteButton"
-                        class="delete-button hidden"
-                        onclick="deleteCurrentTask()"
-                    >
+                    <button type="button" id="deleteButton" class="delete-button hidden" onclick="deleteCurrentTask()">
                         Delete
                     </button>
 
 
                     <div class="right-actions">
 
-                        <button
-                            type="button"
-                            class="cancel-button"
-                            onclick="closeTaskEditor()"
-                        >
+                        <button type="button" class="cancel-button" onclick="closeTaskEditor()">
                             Cancel
                         </button>
 
-                        <button
-                            type="submit"
-                            class="save-button"
-                        >
+                        <button type="submit" class="save-button">
                             Save Task
                         </button>
 
@@ -783,8 +777,7 @@
          GOAL MODAL
     ====================================================== -->
 
-    <div id="goalModal"
-        class="modal hidden">
+    <div id="goalModal" class="modal hidden">
 
         <div class="modal-content">
 
@@ -802,8 +795,7 @@
 
                 </div>
 
-                <button class="close-button"
-                    onclick="closeGoalEditor()">
+                <button class="close-button" onclick="closeGoalEditor()">
                     ×
                 </button>
 
@@ -813,7 +805,8 @@
             <form id="goalForm">
                 <label for="goalEffectiveDate">Target changes take effect on</label>
                 <input id="goalEffectiveDate" type="date" required>
-                <p class="form-help">Earlier targets are preserved. Automatic schedules count their planned dates; flexible targets are prorated across calendar periods.</p>
+                <p class="form-help">Earlier targets are preserved. Automatic schedules count their planned dates;
+                    flexible targets are prorated across calendar periods.</p>
                 <label for="goalRepeat">Automatic schedule</label>
                 <select id="goalRepeat">
                     <option value="custom">Custom days of the week</option>
@@ -823,13 +816,17 @@
                     <option value="weekly">Every week</option>
                     <option value="monthly">Every month</option>
                 </select>
-                <div id="goalWeekdays" class="weekday-picker" role="group" aria-label="Repeat goal on these weekdays" hidden></div>
+                <div id="goalWeekdays" class="weekday-picker" role="group" aria-label="Repeat goal on these weekdays"
+                    hidden></div>
                 <div id="goalScheduleFields" hidden>
                     <div class="form-row">
-                        <div><label for="goalStartDate">Starting date</label><input id="goalStartDate" type="date"></div>
+                        <div><label for="goalStartDate">Starting date</label><input id="goalStartDate" type="date">
+                        </div>
                         <div><label for="goalTime">Start time</label><input id="goalTime" type="time" step="900"></div>
                     </div>
-                    <p class="form-help">Sessions appear automatically using this time and the goal's duration. Edit or skip individual sessions in your schedule. Switching to manual removes the automatic series; manually scheduled sessions stay.</p>
+                    <p class="form-help">Sessions appear automatically using this time and the goal's duration. Edit or
+                        skip individual sessions in your schedule. Switching to manual removes the automatic series;
+                        manually scheduled sessions stay.</p>
                 </div>
 
                 <!-- GOAL NAME -->
@@ -838,12 +835,7 @@
                     Goal name
                 </label>
 
-                <input
-                    type="text"
-                    id="goalName"
-                    placeholder="What do you want to accomplish?"
-                    required
-                >
+                <input type="text" id="goalName" placeholder="What do you want to accomplish?" required>
 
 
                 <!-- TARGET / PERIOD -->
@@ -856,14 +848,7 @@
                             How many times?
                         </label>
 
-                        <input
-                            type="number"
-                            id="goalTarget"
-                            min="1"
-                            max="100"
-                            value="4"
-                            required
-                        >
+                        <input type="number" id="goalTarget" min="1" max="100" value="4" required>
 
                     </div>
 
@@ -1002,12 +987,7 @@
 
                     <label class="color-option">
 
-                        <input
-                            type="radio"
-                            name="goalColor"
-                            value="purple"
-                            checked
-                        >
+                        <input type="radio" name="goalColor" value="purple" checked>
 
                         <span class="color-dot purple">
                         </span>
@@ -1017,11 +997,7 @@
 
                     <label class="color-option">
 
-                        <input
-                            type="radio"
-                            name="goalColor"
-                            value="blue"
-                        >
+                        <input type="radio" name="goalColor" value="blue">
 
                         <span class="color-dot blue">
                         </span>
@@ -1031,11 +1007,7 @@
 
                     <label class="color-option">
 
-                        <input
-                            type="radio"
-                            name="goalColor"
-                            value="green"
-                        >
+                        <input type="radio" name="goalColor" value="green">
 
                         <span class="color-dot green">
                         </span>
@@ -1045,11 +1017,7 @@
 
                     <label class="color-option">
 
-                        <input
-                            type="radio"
-                            name="goalColor"
-                            value="orange"
-                        >
+                        <input type="radio" name="goalColor" value="orange">
 
                         <span class="color-dot orange">
                         </span>
@@ -1059,11 +1027,7 @@
 
                     <label class="color-option">
 
-                        <input
-                            type="radio"
-                            name="goalColor"
-                            value="pink"
-                        >
+                        <input type="radio" name="goalColor" value="pink">
 
                         <span class="color-dot pink">
                         </span>
@@ -1079,41 +1043,26 @@
                     Description
                 </label>
 
-                <textarea
-                    id="goalNotes"
-                    placeholder="Optional description..."
-                    rows="3"
-                ></textarea>
+                <textarea id="goalNotes" placeholder="Optional description..." rows="3"></textarea>
 
 
                 <!-- GOAL FORM BUTTONS -->
 
                 <div class="form-actions">
 
-                    <button
-                        type="button"
-                        id="deleteGoalButton"
-                        class="delete-button hidden"
-                        onclick="deleteCurrentGoal()"
-                    >
+                    <button type="button" id="deleteGoalButton" class="delete-button hidden"
+                        onclick="deleteCurrentGoal()">
                         Delete
                     </button>
 
 
                     <div class="right-actions">
 
-                        <button
-                            type="button"
-                            class="cancel-button"
-                            onclick="closeGoalEditor()"
-                        >
+                        <button type="button" class="cancel-button" onclick="closeGoalEditor()">
                             Cancel
                         </button>
 
-                        <button
-                            type="submit"
-                            class="save-button"
-                        >
+                        <button type="submit" class="save-button">
                             Save Goal
                         </button>
 
@@ -1130,13 +1079,17 @@
 
     <div id="settingsModal" class="modal hidden">
         <div class="modal-content">
-            <div class="modal-header"><h2 id="settingsTitle">Settings &amp; backups</h2><button type="button" class="close-button" onclick="closeModal('settingsModal')">&times;</button></div>
+            <div class="modal-header">
+                <h2 id="settingsTitle">Settings &amp; backups</h2><button type="button" class="close-button"
+                    onclick="closeModal('settingsModal')">&times;</button>
+            </div>
             <section class="account-section" aria-labelledby="accountTitle">
                 <h3 id="accountTitle">Your account</h3>
                 <p id="accountStatus" role="status">Checking sign-in status...</p>
                 <button id="googleLogin" type="button" class="google-login" hidden>Sign in with Google</button>
                 <button id="googleLogout" type="button" class="primary-button" hidden>Sign out</button>
-                <p class="form-help">Google verifies your identity through Firebase. Tasks and goals are saved in this browser.</p>
+                <p class="form-help">Google verifies your identity through Firebase. Tasks and goals are saved in this
+                    browser.</p>
             </section>
             <form id="settingsForm">
                 <label for="themeChoice">Color theme</label>
@@ -1160,15 +1113,29 @@
                     <div><label for="visibleStart">Day begins</label><select id="visibleStart"></select></div>
                     <div><label for="visibleEnd">Day ends</label><select id="visibleEnd"></select></div>
                 </div>
-                <p class="form-help">The timeline expands to include tasks outside these hours. Sessions crossing midnight continue on the next day.</p>
-                <label for="weekStart">Week starts on</label><select id="weekStart"><option value="0">Sunday</option><option value="1">Monday</option></select>
+                <p class="form-help">The timeline expands to include tasks outside these hours. Sessions crossing
+                    midnight continue on the next day.</p>
+                <label for="weekStart">Week starts on</label><select id="weekStart">
+                    <option value="0">Sunday</option>
+                    <option value="1">Monday</option>
+                </select>
                 <p id="settingsError" class="form-error" role="alert"></p>
-                <div class="right-actions"><button type="button" class="cancel-button" onclick="closeModal('settingsModal')">Cancel</button><button type="submit" class="save-button">Save settings</button></div>
+                <div class="right-actions"><button type="button" class="cancel-button"
+                        onclick="closeModal('settingsModal')">Cancel</button><button type="submit"
+                        class="save-button">Save settings</button></div>
             </form>
-            <div class="backup-section"><h3>Backups</h3><p>Your schedule is stored in this browser. Export a copy to keep it or transfer it to another browser.</p><button type="button" class="primary-button" onclick="exportBackup()">Export backup</button><label for="importFile">Restore backup (replaces current data; Undo is available)</label><input id="importFile" type="file" accept="application/json,.json"></div>
+            <div class="backup-section">
+                <h3>Backups</h3>
+                <p>Your schedule is stored in this browser. Export a copy to keep it or transfer it to another browser.
+                </p><button type="button" class="primary-button" onclick="exportBackup()">Export backup</button><label
+                    for="importFile">Restore backup (replaces current data; Undo is available)</label><input
+                    id="importFile" type="file" accept="application/json,.json">
+            </div>
         </div>
     </div>
-    <div id="statusBar" class="status-bar" hidden><span id="statusMessage" role="status"></span><button id="undoButton" type="button" onclick="undoChange()" hidden>Undo</button><button type="button" aria-label="Dismiss message" onclick="$('statusBar').hidden=true">&times;</button></div>
+    <div id="statusBar" class="status-bar" hidden><span id="statusMessage" role="status"></span><button id="undoButton"
+            type="button" onclick="undoChange()" hidden>Undo</button><button type="button" aria-label="Dismiss message"
+            onclick="$('statusBar').hidden=true">&times;</button></div>
     <script src="script.js"></script>
     <script src="pwa.js"></script>
     <script type="module" src="auth.js"></script>
