@@ -366,6 +366,12 @@ button {
     transition: width 0.3s;
 
 }
+.progress-message {
+    margin-top: 6px;
+    font-size: 11px;
+    color: var(--muted);
+    text-align: center;
+}
 
 
 /* =================================
@@ -2679,3 +2685,151 @@ button:focus-visible, [tabindex]:focus-visible, input:focus-visible, select:focu
 .task-card { touch-action: auto; transition: none; }
 .resize-handle { display: none; }
 @media (max-width: 600px) { .timeline-end-label { left: 10px; width: 50px; padding-right: 4px; } }
+.today-progress-card {
+    margin: 20px 0;
+    padding: 20px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--card);
+}
+
+.today-progress-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 18px;
+}
+
+.today-progress-header h3 {
+    margin-top: 4px;
+    font-size: 20px;
+}
+
+.progress-period-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.progress-period-label select {
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--card);
+    color: var(--text);
+}
+
+.main-progress-title {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.main-progress-title strong {
+    color: var(--text);
+    font-size: 16px;
+}
+
+.main-progress-bar {
+    width: 100%;
+    height: 12px;
+    overflow: hidden;
+    border-radius: 20px;
+    background: var(--border);
+}
+
+#mainProgressFill {
+    width: 0%;
+    height: 100%;
+    border-radius: 20px;
+    background: var(--forest);
+    transition: width 0.35s ease, background 0.35s ease;
+}
+
+.progress-message {
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 12px;
+    text-align: center;
+}
+#progressFill,
+#mainProgressFill {
+    transition: width 0.35s ease, background 0.35s ease;
+}
+
+#progressFill.progress-low,
+#mainProgressFill.progress-low {
+    background: #f59e0b;
+}
+
+#progressFill.progress-medium,
+#mainProgressFill.progress-medium {
+    background: #eab308;
+}
+
+#progressFill.progress-complete,
+#mainProgressFill.progress-complete {
+    background: #16a34a;
+}
+
+@keyframes celebrate-progress {
+    0% {
+        filter: brightness(1);
+        transform: scaleX(1);
+    }
+
+    25% {
+        filter: brightness(1.7) saturate(1.5);
+        transform: scaleX(1.03);
+    }
+
+    50% {
+        filter: brightness(1.2);
+        transform: scaleX(0.99);
+    }
+
+    75% {
+        filter: brightness(1.5) saturate(1.3);
+        transform: scaleX(1.02);
+    }
+
+    100% {
+        filter: brightness(1);
+        transform: scaleX(1);
+    }
+}
+
+.celebrate-progress {
+    animation: celebrate-progress 1.2s ease-in-out;
+}
+
+@keyframes celebrate-progress-card {
+    0% {
+        transform: scale(1);
+        box-shadow: 0 0 0 transparent;
+    }
+
+    35% {
+        transform: scale(1.03);
+        box-shadow: 0 0 22px rgba(22, 163, 74, 0.55);
+    }
+
+    70% {
+        transform: scale(0.99);
+        box-shadow: 0 0 10px rgba(22, 163, 74, 0.3);
+    }
+
+    100% {
+        transform: scale(1);
+        box-shadow: 0 0 0 transparent;
+    }
+}
+
+.celebrate-progress-card {
+    animation: celebrate-progress-card 1.2s ease-in-out;
+}
