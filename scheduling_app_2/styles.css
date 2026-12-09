@@ -1012,7 +1012,7 @@ h1 {
 
     margin-bottom: 3px;
 
-    var(--porcelain)-space: nowrap;
+    white-space: nowrap;
 
     overflow: hidden;
 
@@ -1460,7 +1460,7 @@ h1 {
 
     overflow: hidden;
 
-    var(--porcelain)-space: nowrap;
+    white-space: nowrap;
 
     text-overflow: ellipsis;
 
