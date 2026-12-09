@@ -1,6 +1,24 @@
 /* My Day: local scheduling, occurrence exceptions, and goal planning. */
 const $ = id => document.getElementById(id);
 const clone = value => JSON.parse(JSON.stringify(value));
+const DEFAULT_CUSTOM_THEME_COLOR = '#248232';
+const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+const CUSTOM_THEME_PROPERTIES = ['--ink','--forest','--jungle','--jet','--porcelain','--background','--sidebar','--card','--text','--muted','--border','--soft','--purple','--purple-light','--blue','--green','--orange','--pink'];
+function normalizeHex(value) { return typeof value === 'string' && HEX_COLOR.test(value) ? value.toUpperCase() : null; }
+function hexRgb(value) { const hex=normalizeHex(value); if(!hex)return null; return [parseInt(hex.slice(1,3),16),parseInt(hex.slice(3,5),16),parseInt(hex.slice(5,7),16)]; }
+function rgbHex(rgb) { return '#'+rgb.map(value=>Math.max(0,Math.min(255,Math.round(value))).toString(16).padStart(2,'0')).join('').toUpperCase(); }
+function mixHex(first,second,secondWeight) { const a=hexRgb(first),b=hexRgb(second); if(!a||!b)return first; return rgbHex(a.map((value,index)=>value*(1-secondWeight)+b[index]*secondWeight)); }
+function colorLuminance(value) { const rgb=hexRgb(value); if(!rgb)return 1; const channels=rgb.map(channel=>{const value=channel/255;return value<=.03928?value/12.92:((value+.055)/1.055)**2.4;}); return .2126*channels[0]+.7152*channels[1]+.0722*channels[2]; }
+function customThemePalette(color) {
+    const dark=colorLuminance(color)<.42, surface=dark?'#101827':'#FCFFFC';
+    const card=dark?'#18243A':'#FFFFFF', ink=dark?'#EDF4FF':'#14221A';
+    const jet=dark?mixHex('#B7C6DB',color,.25):mixHex('#34413A',color,.18);
+    const jungle=dark?mixHex(color,'#A7F3D0',.35):mixHex(color,'#1F9D55',.25);
+    const background=mixHex(surface,color,dark?.16:.06), sidebar=mixHex(surface,color,dark?.08:.035);
+    const border=mixHex(dark?'#34435E':'#D7E4DD',color,.3), muted=dark?mixHex('#B7C2D2',color,.1):mixHex('#64756B',color,.16);
+    const soft=mixHex(surface,color,dark?.24:.12);
+    return {ink,forest:color,jungle,jet,porcelain:surface,background,sidebar,card,text:ink,muted,border,soft,purple:color,'purple-light':soft,blue:mixHex(color,'#3A6EA5',.4),green:jungle,orange:mixHex(color,'#D97706',.45),pink:mixHex(color,'#D65A8A',.42)};
+}
 function read(key, fallback) {
     try { const value = JSON.parse(localStorage.getItem(key)); return value === null ? fallback : value; }
     catch { return fallback; }
@@ -9,7 +27,7 @@ let tasks = read('myDayTasks', []);
 let goals = read('myDayGoals', []);
 let notes = read('myDayQuickNotes', []);
 let completedOccurrences = read('completedOccurrences', {});
-let settings = { startHour: 6, endHour: 24, weekStart: 0, theme: 'forest', ...read('myDaySettings', {}) };
+let settings = {startHour: 6, endHour: 24, weekStart: 0, theme: 'forest', customColor: DEFAULT_CUSTOM_THEME_COLOR, ...read('myDaySettings', {})};
 let selectedDate = new Date();
 let currentPage = 'today';
 let progressPeriod = read('myDayProgressPeriod', 'day');
@@ -313,13 +331,14 @@ function renderTimeline() {
     }
     timeline.onclick = event => {
         // Existing cards keep their edit behavior; only empty calendar space adds.
-        if (event.target.closest('.task-card')) return;
-        const rect = timeline.getBoundingClientRect();
-        const pixelsPerMinute = 65 / 60;
-        const clickedMinute = Number(timeline.dataset.start) + Math.round((event.clientY - rect.top - 15) / pixelsPerMinute / 15) * 15;
-        const latest = Math.max(Number(timeline.dataset.start), Number(timeline.dataset.end) - 15);
-        const minute = Math.max(Number(timeline.dataset.start), Math.min(latest, clickedMinute));
-        openTaskEditor(false, null, null, timeValue(minute));
+        if(!event.isTrusted) return;
+        if(event.target.closest('.task-card')) return;
+        const rect=timeline.getBoundingClientRect();
+        const pixelsPerMinute=65/60;
+        const clickedMinute=Number(timeline.dataset.start)+Math.round((event.clientY-rect.top-15)/pixelsPerMinute/15)*15;
+        const latest=Math.max(Number(timeline.dataset.start),Number(timeline.dataset.end)-15);
+        const minute=Math.max(Number(timeline.dataset.start),Math.min(latest,clickedMinute));
+        openTaskEditor(false,null,null,timeValue(minute));
     };
     const untimed = dayTasks.filter(t => !t.time);
     $('untimedTasks').replaceChildren();
@@ -722,25 +741,45 @@ const themeMeta = {
     amber: { label: 'Amber', colors: ['#B45309', '#E9A23B', '#FFF9E8'] }, berry: { label: 'Berry', colors: ['#7B2CBF', '#C77DFF', '#FAF2FF'] },
     midnight: { label: 'Midnight', colors: ['#536DFE', '#80CBC4', '#101827'] }, sand: { label: 'Sand', colors: ['#A44A3F', '#D98E62', '#FFF8ED'] }
 };
+function customColorForPreview() { return normalizeHex($('customThemeColor')?.value) || normalizeHex(settings.customColor) || DEFAULT_CUSTOM_THEME_COLOR; }
+function themeInfo(theme) {
+    if(theme==='custom') { const color=customColorForPreview(),palette=customThemePalette(color); return {label:'Custom',colors:[color,palette.jungle,palette.porcelain]}; }
+    return themeMeta[theme]||themeMeta.forest;
+}
+function clearCustomTheme() { CUSTOM_THEME_PROPERTIES.forEach(property=>document.documentElement.style.removeProperty(property)); }
+function applyCustomTheme(color) {
+    const palette=customThemePalette(color);
+    Object.entries(palette).forEach(([name,value])=>document.documentElement.style.setProperty(`--${name}`,value));
+}
 function updateFavicon(theme) {
-    const favicon = document.querySelector('#favicon');
-    if (!favicon) return;
-    const [primary, secondary, surface] = themeMeta[theme].colors;
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect x="4" y="4" width="56" height="56" rx="16" fill="${primary}"/><path d="m18 33 9 9 19-21" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="51" cy="13" r="6" fill="${secondary}" stroke="${surface}" stroke-width="2"/></svg>`;
-    favicon.type = 'image/svg+xml';
-    favicon.href = `data:image/svg+xml,${encodeURIComponent(svg)}`;
+    const favicon=document.querySelector('#favicon');
+    if(!favicon)return;
+    const [primary,secondary,surface]=themeInfo(theme).colors;
+    const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect x="4" y="4" width="56" height="56" rx="16" fill="${primary}"/><path d="m18 33 9 9 19-21" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="51" cy="13" r="6" fill="${secondary}" stroke="${surface}" stroke-width="2"/></svg>`;
+    favicon.type='image/svg+xml';
+    favicon.href=`data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
 function applyTheme() {
-    const theme = themeMeta[settings.theme] ? settings.theme : 'forest';
-    settings.theme = theme;
-    document.documentElement.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', themeMeta[theme].colors[0]);
+    const theme=settings.theme==='custom'||themeMeta[settings.theme]?settings.theme:'forest';
+    settings.theme=theme;
+    clearCustomTheme();
+    document.documentElement.dataset.theme=theme;
+    const colors=theme==='custom'?[normalizeHex(settings.customColor)||DEFAULT_CUSTOM_THEME_COLOR]:themeMeta[theme].colors;
+    if(theme==='custom') { settings.customColor=colors[0];applyCustomTheme(colors[0]); }
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content',colors[0]);
     updateFavicon(theme);
 }
 function updateThemePreview() {
-    const theme = themeMeta[$('themeChoice')?.value] || themeMeta.forest;
-    const preview = $('themePreview');
-    if (preview) preview.innerHTML = `<span class="theme-preview-label">${theme.label} palette</span><span class="theme-swatch-row">${theme.colors.map(color => `<span class="theme-swatch" style="background:${color}" aria-label="${color}"></span>`).join('')}</span>`;
+    const theme=themeInfo($('themeChoice')?.value);
+    const preview=$('themePreview');
+    if(preview) preview.innerHTML=`<span class="theme-preview-label">${theme.label} palette</span><span class="theme-swatch-row">${theme.colors.map(color=>`<span class="theme-swatch" style="background:${color}" aria-label="${color}"></span>`).join('')}</span>`;
+}
+function updateCustomThemeControl() {
+    const input=$('customThemeColor'),picker=$('customThemePicker'),output=$('customThemeColorValue');
+    if(!input||!picker||!output)return;
+    const color=normalizeHex(input.value)||DEFAULT_CUSTOM_THEME_COLOR;
+    input.value=color;picker.style.setProperty('--picker-color',color);output.textContent=color;
+    picker.dataset.active='true';
 }
 function refreshEverything() {
     const phoneFocused = document.activeElement?.closest('.phone-schedule-row');
@@ -758,7 +797,7 @@ function refreshEverything() {
         (replacement || document.querySelector('.new-task-button')).focus({ preventScroll: true });
     }
 }
-function openModal(id) { lastFocus = document.activeElement; $(id).classList.remove('hidden'); document.body.classList.add('modal-open'); $(id).querySelector('input,select,button').focus(); }
+function openModal(id) {lastFocus=document.activeElement;$(id).classList.remove('hidden');document.body.classList.add('modal-open');const first=[...$(id).querySelectorAll('input,select,button')].find(element=>!element.hidden&&element.getClientRects().length);first?.focus();}
 function closeModal(id) {
     $(id).classList.add('hidden'); document.body.classList.remove('modal-open');
     if (lastFocus?.isConnected) lastFocus.focus({ preventScroll: true });
@@ -871,47 +910,48 @@ function saveGoalSchedule(goal, repeat, date, time, repeatDays = [], effective =
         if (series.repeat !== repeat || series.date !== date) { clearCompletion(series.id); delete series.exceptions; series.completed = false; }
         Object.assign(series, values);
     } else {
-        const task = { id: uid(), ...values, completed: false };
-        tasks.push(task); goal.scheduleTaskId = task.id;
+        const task={id:uid(),...values,completed:false};
+        tasks.push(task);goal.scheduleTaskId=task.id;
     }
 }
-function deleteCurrentGoal() { if (editingGoalId === null) return; remember(); goals = goals.filter(g => g.id !== editingGoalId); tasks.forEach(t => { if (t.goalId === editingGoalId) delete t.goalId; }); saveAll(); closeGoalEditor(); refreshEverything(); notify('Goal deleted. Scheduled tasks retained.', true); }
-function openSettings() { $('visibleStart').value = settings.startHour; $('visibleEnd').value = settings.endHour; $('weekStart').value = settings.weekStart; $('themeChoice').value = themeMeta[settings.theme] ? settings.theme : 'forest'; updateThemePreview(); $('settingsError').textContent = ''; openModal('settingsModal'); }
-function exportBackup() { const blob = new Blob([JSON.stringify({ version: 2, exportedAt: new Date().toISOString(), tasks, goals, completedOccurrences, settings }, null, 2)], { type: 'application/json' }); const url = URL.createObjectURL(blob), link = document.createElement('a'); link.href = url; link.download = `my-day-${formatDate(new Date())}.json`; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); notify('Backup exported.'); }
-function validateBackup(data) {
-    const colors = ['purple', 'blue', 'green', 'orange', 'pink'], categories = ['school', 'work', 'personal', 'uncategorized'], repeats = ['none', 'daily', 'weekdays', 'weekly', 'monthly', 'custom'];
-    const date = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(parseDate(v)) && formatDate(parseDate(v)) === v;
-    const time = v => v === '' || typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
-    const id = v => typeof v === 'string' && v.length > 0 || typeof v === 'number' && Number.isFinite(v);
-    const duration = v => Number.isInteger(v) && v >= 15 && v <= 1440;
-    const object = v => v && typeof v === 'object' && !Array.isArray(v);
-    if (!object(data) || data.version !== 2 || !Array.isArray(data.tasks) || !Array.isArray(data.goals) || !object(data.completedOccurrences) || !object(data.settings)) throw Error('Choose a valid My Day version 2 backup.');
-    if (data.tasks.length > 10000 || data.goals.length > 1000) throw Error('This backup is too large.');
-    for (const goal of data.goals) if (!object(goal) || !id(goal.id) || typeof goal.name !== 'string' || !goal.name.trim() || !Number.isInteger(goal.target) || goal.target < 1 || !['day', 'week', 'month', 'year'].includes(goal.period) || !duration(goal.duration) || !colors.includes(goal.color) || typeof goal.icon !== 'string' || typeof goal.description !== 'string') throw Error('A goal in this backup is invalid.');
-    for (const task of data.tasks) {
-        if (!object(task) || !id(task.id) || typeof task.name !== 'string' || !task.name.trim() || !(task.date === '' || date(task.date)) || !time(task.time) || !duration(task.duration) || !colors.includes(task.color) || task.category !== undefined && !categories.includes(task.category) || typeof task.icon !== 'string' || typeof task.notes !== 'string' || !repeats.includes(task.repeat) || typeof task.inbox !== 'boolean' || task.goalId != null && !data.goals.some(g => g.id === task.goalId)) throw Error('A task in this backup is invalid.');
-        if (task.exceptions) { if (!object(task.exceptions)) throw Error('Invalid occurrence exceptions.'); for (const [key, value] of Object.entries(task.exceptions)) { if (!date(key) || !object(value) || Object.keys(value).some(k => !['deleted', 'date', 'time', 'duration', 'name', 'notes', 'icon', 'color', 'category', 'inbox'].includes(k)) || value.date !== undefined && !date(value.date) || value.time !== undefined && !time(value.time) || value.duration !== undefined && !duration(value.duration) || value.color !== undefined && !colors.includes(value.color) || value.category !== undefined && !categories.includes(value.category) || ['name', 'notes', 'icon'].some(k => value[k] !== undefined && typeof value[k] !== 'string') || value.deleted !== undefined && typeof value.deleted !== 'boolean' || value.inbox !== undefined && typeof value.inbox !== 'boolean') throw Error('Invalid occurrence exception.'); } }
+function deleteCurrentGoal(){if(editingGoalId===null)return;remember();goals=goals.filter(g=>g.id!==editingGoalId);tasks.forEach(t=>{if(t.goalId===editingGoalId)delete t.goalId;});saveAll();closeGoalEditor();refreshEverything();notify('Goal deleted. Scheduled tasks retained.',true);}
+function openSettings() {$('visibleStart').value=settings.startHour;$('visibleEnd').value=settings.endHour;$('weekStart').value=settings.weekStart;$('themeChoice').value=settings.theme==='custom'||themeMeta[settings.theme]?settings.theme:'forest';$('customThemeColor').value=settings.theme==='custom'?normalizeHex(settings.customColor)||DEFAULT_CUSTOM_THEME_COLOR:themeMeta[settings.theme]?.colors[0]||DEFAULT_CUSTOM_THEME_COLOR;updateCustomThemeControl();updateThemePreview();$('settingsError').textContent='';openModal('settingsModal');}
+function exportBackup(){const blob=new Blob([JSON.stringify({version:2,exportedAt:new Date().toISOString(),tasks,goals,completedOccurrences,settings},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=`my-day-${formatDate(new Date())}.json`;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);notify('Backup exported.');}
+function validateBackup(data){
+    const colors=['purple','blue','green','orange','pink'],categories=['school','work','personal','uncategorized'],repeats=['none','daily','weekdays','weekly','monthly','custom'];
+    const date=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&!isNaN(parseDate(v))&&formatDate(parseDate(v))===v;
+    const time=v=>v===''||typeof v==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(v);
+    const id=v=>typeof v==='string'&&v.length>0||typeof v==='number'&&Number.isFinite(v);
+    const duration=v=>Number.isInteger(v)&&v>=15&&v<=1440;
+    const object=v=>v&&typeof v==='object'&&!Array.isArray(v);
+    if(!object(data)||data.version!==2||!Array.isArray(data.tasks)||!Array.isArray(data.goals)||!object(data.completedOccurrences)||!object(data.settings))throw Error('Choose a valid My Day version 2 backup.');
+    if(data.tasks.length>10000||data.goals.length>1000)throw Error('This backup is too large.');
+    for(const goal of data.goals)if(!object(goal)||!id(goal.id)||typeof goal.name!=='string'||!goal.name.trim()||!Number.isInteger(goal.target)||goal.target<1||!['day','week','month','year'].includes(goal.period)||!duration(goal.duration)||!colors.includes(goal.color)||typeof goal.icon!=='string'||typeof goal.description!=='string')throw Error('A goal in this backup is invalid.');
+    for(const task of data.tasks){if(!object(task)||!id(task.id)||typeof task.name!=='string'||!task.name.trim()||!(task.date===''||date(task.date))||!time(task.time)||!duration(task.duration)||!colors.includes(task.color)||task.category!==undefined&&!categories.includes(task.category)||typeof task.icon!=='string'||typeof task.notes!=='string'||!repeats.includes(task.repeat)||typeof task.inbox!=='boolean'||task.goalId!=null&&!data.goals.some(g=>g.id===task.goalId))throw Error('A task in this backup is invalid.');
+        if(task.exceptions){if(!object(task.exceptions))throw Error('Invalid occurrence exceptions.');for(const [key,value] of Object.entries(task.exceptions)){if(!date(key)||!object(value)||Object.keys(value).some(k=>!['deleted','date','time','duration','name','notes','icon','color','category','inbox'].includes(k))||value.date!==undefined&&!date(value.date)||value.time!==undefined&&!time(value.time)||value.duration!==undefined&&!duration(value.duration)||value.color!==undefined&&!colors.includes(value.color)||value.category!==undefined&&!categories.includes(value.category)||['name','notes','icon'].some(k=>value[k]!==undefined&&typeof value[k]!=='string')||value.deleted!==undefined&&typeof value.deleted!=='boolean'||value.inbox!==undefined&&typeof value.inbox!=='boolean')throw Error('Invalid occurrence exception.');}}
     }
-    if (new Set(data.tasks.map(t => t.id)).size !== data.tasks.length || new Set(data.goals.map(g => g.id)).size !== data.goals.length) throw Error('Duplicate IDs in backup.');
-    for (const task of data.tasks) {
-        if (task.until !== undefined && (!date(task.until) || task.until < task.date)) throw Error('Invalid series end date.');
-        if (task.activeFrom !== undefined && !date(task.activeFrom)) throw Error('Invalid series effective date.');
-        if (task.repeatDays !== undefined && (!Array.isArray(task.repeatDays) || task.repeatDays.some(day => !Number.isInteger(day) || day < 0 || day > 6) || new Set(task.repeatDays).size !== task.repeatDays.length) || task.repeat === 'custom' && !task.repeatDays?.length) throw Error('Invalid custom weekdays.');
+    if(new Set(data.tasks.map(t=>t.id)).size!==data.tasks.length||new Set(data.goals.map(g=>g.id)).size!==data.goals.length)throw Error('Duplicate IDs in backup.');
+    for(const task of data.tasks) {
+        if(task.until!==undefined && (!date(task.until)||task.until<task.date))throw Error('Invalid series end date.');
+        if(task.activeFrom!==undefined&&!date(task.activeFrom))throw Error('Invalid series effective date.');
+        if(task.repeatDays!==undefined && (!Array.isArray(task.repeatDays) || task.repeatDays.some(day=>!Number.isInteger(day)||day<0||day>6) || new Set(task.repeatDays).size!==task.repeatDays.length) || task.repeat==='custom' && !task.repeatDays?.length) throw Error('Invalid custom weekdays.');
     }
-    for (const goal of data.goals) {
-        if (goal.targetHistory !== undefined) {
-            if (!Array.isArray(goal.targetHistory) || !goal.targetHistory.length || goal.targetHistory.length > 1000) throw Error('Invalid goal target history.');
-            for (const rule of goal.targetHistory) {
-                if (!object(rule) || !date(rule.effective) || !date(rule.start) || !Number.isInteger(rule.target) || rule.target < 1 || !['day', 'week', 'month', 'year'].includes(rule.period) || !repeats.includes(rule.repeat) || !Array.isArray(rule.repeatDays) || rule.repeatDays.some(day => !Number.isInteger(day) || day < 0 || day > 6) || new Set(rule.repeatDays).size !== rule.repeatDays.length || rule.repeat === 'custom' && !rule.repeatDays.length) throw Error('Invalid goal target history.');
+    for(const goal of data.goals) {
+        if(goal.targetHistory!==undefined) {
+            if(!Array.isArray(goal.targetHistory)||!goal.targetHistory.length||goal.targetHistory.length>1000)throw Error('Invalid goal target history.');
+            for(const rule of goal.targetHistory) {
+                if(!object(rule)||!date(rule.effective)||!date(rule.start)||!Number.isInteger(rule.target)||rule.target<1||!['day','week','month','year'].includes(rule.period)||!repeats.includes(rule.repeat)||!Array.isArray(rule.repeatDays)||rule.repeatDays.some(day=>!Number.isInteger(day)||day<0||day>6)||new Set(rule.repeatDays).size!==rule.repeatDays.length||rule.repeat==='custom'&&!rule.repeatDays.length)throw Error('Invalid goal target history.');
             }
             if (new Set(goal.targetHistory.map(rule => rule.effective)).size !== goal.targetHistory.length) throw Error('Duplicate target history dates.');
         }
         if (goal.scheduleTaskId !== undefined && (!id(goal.scheduleTaskId) || data.tasks.some(t => t.id === goal.scheduleTaskId && t.goalId !== goal.id))) throw Error('Invalid automatic goal schedule.');
     }
-    if (Object.entries(data.completedOccurrences).some(([key, value]) => !date(key.slice(key.lastIndexOf('_') + 1)) || typeof value !== 'boolean' || !data.tasks.some(t => String(t.id) === key.slice(0, key.lastIndexOf('_'))))) throw Error('Invalid completion history.');
-    if (!Number.isInteger(data.settings.startHour) || !Number.isInteger(data.settings.endHour) || data.settings.startHour < 0 || data.settings.endHour > 24 || data.settings.startHour >= data.settings.endHour || ![0, 1].includes(data.settings.weekStart)) throw Error('Invalid settings.');
-    if (data.settings.theme !== undefined && !Object.hasOwn(themeMeta, data.settings.theme)) throw Error('Invalid theme.');
+    if(Object.entries(data.completedOccurrences).some(([key,value])=>!date(key.slice(key.lastIndexOf('_')+1))||typeof value!=='boolean'||!data.tasks.some(t=>String(t.id)===key.slice(0,key.lastIndexOf('_')))))throw Error('Invalid completion history.');
+    if(!Number.isInteger(data.settings.startHour)||!Number.isInteger(data.settings.endHour)||data.settings.startHour<0||data.settings.endHour>24||data.settings.startHour>=data.settings.endHour||![0,1].includes(data.settings.weekStart))throw Error('Invalid settings.');
+    if(data.settings.theme !== undefined && data.settings.theme!=='custom' && !Object.hasOwn(themeMeta,data.settings.theme))throw Error('Invalid theme.');
+    if(data.settings.customColor !== undefined && !normalizeHex(data.settings.customColor))throw Error('Invalid custom theme color.');
     data.settings.theme ||= 'forest';
+    data.settings.customColor=normalizeHex(data.settings.customColor)||DEFAULT_CUSTOM_THEME_COLOR;
     return data;
 }
 document.addEventListener('DOMContentLoaded', () => {
@@ -1024,5 +1064,11 @@ document.addEventListener('DOMContentLoaded', () => {
         document.body.dataset.progressComplete = 'false';
         updateProgress();
     };
-    showPage('today'); setInterval(() => { renderNow(); updateProgress(); }, 30000);
+    $('themeChoice').onchange=()=>{updateCustomThemeControl();updateThemePreview();};
+    $('customThemeColor').oninput=()=>{$('themeChoice').value='custom';updateCustomThemeControl();updateThemePreview();};
+    $('settingsForm').onsubmit=event=>{event.preventDefault();const start=Number($('visibleStart').value),end=Number($('visibleEnd').value),customColor=normalizeHex($('customThemeColor').value)||DEFAULT_CUSTOM_THEME_COLOR;if(start>=end){$('settingsError').textContent='End hour must be later than start hour.';return;}settings={startHour:start,endHour:end,weekStart:Number($('weekStart').value),theme:$('themeChoice').value,customColor};saveAll();closeModal('settingsModal');refreshEverything();notify('Settings saved. Hours expand automatically to include your tasks.');};
+    $('importFile').onchange=async event=>{const file=event.target.files[0];if(!file)return;try{if(file.size>10*1024*1024)throw Error('Choose a backup smaller than 10 MB.');const data=validateBackup(JSON.parse(await file.text()));remember();({tasks,goals,completedOccurrences,settings}=clone(data));saveAll();closeModal('settingsModal');refreshEverything();notify('Backup restored. You can undo this replacement.',true);}catch(error){$('settingsError').textContent=error.message;}finally{event.target.value='';}};
+    document.querySelectorAll('.modal').forEach(modal=>{modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-labelledby',modal.id==='taskModal'?'modalTitle':modal.id==='goalModal'?'goalModalTitle':modal.id==='noteModal'?'noteModalTitle':'settingsTitle');modal.addEventListener('click',event=>{if(event.target===modal){if(modal.id==='taskModal')closeTaskEditor();else if(modal.id==='goalModal')closeGoalEditor();else if(modal.id==='noteModal')closeNoteEditor();else closeModal(modal.id);}});});
+    document.addEventListener('keydown',event=>{const modal=document.querySelector('.modal:not(.hidden)');if(!modal)return;if(event.key==='Escape'){if(modal.id==='taskModal')closeTaskEditor();else if(modal.id==='goalModal')closeGoalEditor();else if(modal.id==='noteModal')closeNoteEditor();else closeModal(modal.id);}if(event.key==='Tab'){const focusable=[...modal.querySelectorAll('button,input,select,textarea,summary,[tabindex="0"]')].filter(el=>!el.disabled&&el.getClientRects().length);const first=focusable[0],last=focusable.at(-1);if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}}});
+    showPage('today');setInterval(()=>{renderNow();updateProgress();},30000);
 });

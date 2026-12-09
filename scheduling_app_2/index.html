@@ -1092,8 +1092,8 @@
                     browser.</p>
             </section>
             <form id="settingsForm">
-                <label for="themeChoice">Color theme</label>
-                <select id="themeChoice">
+                 <label for="themeChoice">Color theme</label>
+                 <select id="themeChoice">
                     <option value="forest">Forest · green &amp; porcelain</option>
                     <option value="ocean">Ocean · blue &amp; pumpkin</option>
                     <option value="sunset">Sunset · coral &amp; apricot</option>
@@ -1106,9 +1106,21 @@
                     <option value="berry">Berry · plum &amp; raspberry</option>
                     <option value="midnight">Midnight · indigo &amp; blue</option>
                     <option value="sand">Sand · terracotta &amp; oat</option>
+                     <option value="custom">Custom · choose a color</option>
                 </select>
                 <div id="themePreview" class="theme-preview" aria-live="polite"></div>
-                <p class="form-help">Choose from 12 color themes. Your theme is remembered in this browser.</p>
+                 <div id="customThemePicker" class="custom-theme-picker">
+                     <label class="color-wheel-control" for="customThemeColor">
+                         <span class="color-wheel" aria-hidden="true"></span>
+                         <input id="customThemeColor" type="color" value="#248232" aria-label="Choose a custom app color">
+                     </label>
+                     <div>
+                         <strong>Custom app color</strong>
+                         <output id="customThemeColorValue" for="customThemeColor">#248232</output>
+                         <p class="form-help">Use the color wheel to choose the accent color for the app.</p>
+                     </div>
+                 </div>
+                 <p class="form-help">Choose a preset theme or use the color wheel for a custom app color. Your choice is remembered in this browser.</p>
                 <div class="form-row">
                     <div><label for="visibleStart">Day begins</label><select id="visibleStart"></select></div>
                     <div><label for="visibleEnd">Day ends</label><select id="visibleEnd"></select></div>

@@ -58,16 +58,41 @@ node scheduling_app_2/pwa-tests.cjs
 The browser checks use a fresh temporary Chrome profile, keeping your browser data separate. Set `CHROME_PATH` if Chrome is installed somewhere other than the default Windows location. The checks load only a generated local test page.
 
 The day schedule on phone and desktop shows the full visible-hour range with task blocks proportional to duration. Time labels and short ticks stay in the side gutter; there are no full-width hourly lines. Use the plus button to add tasks and the editor to change their time or duration.
-<<<<<<< Updated upstream
-=======
+## Deployment and rubric checklist
 
-## Database tables
+The current app is configured for Firebase Authentication and Firebase Hosting.
+Tasks, goals, settings, notes, and completion history are intentionally stored in
+the browser with `localStorage`; the rubric's database/authentication criterion is
+met by Google Authentication through Firebase.
 
-profiles
-profile_settings
-goals
-goal_target_history
-tasks
-task_exceptions
-occurrence_completions 
->>>>>>> Stashed changes
+### Deploy to Firebase Hosting
+
+1. Install the Firebase CLI if needed: `npm install -g firebase-tools`.
+2. Sign in: `firebase login`.
+3. From this repository root, run `firebase use calendar-e4b52`.
+4. Deploy the hosted app: `firebase deploy --only hosting`.
+5. Open the URL printed by Firebase, then test the app and Google sign-in.
+6. In Firebase Console → Authentication → Sign-in method, enable Google.
+7. In Authentication → Settings → Authorized domains, add the deployed hostname.
+
+The hosting configuration publishes `scheduling_app_2`, which contains the app
+entry point, styles, scripts, Firebase configuration, PWA files, and icons. Keep
+the URL printed by Firebase for the assignment submission.
+
+Current deployed app: <https://calendar-e4b52.web.app>
+
+### Evidence to submit
+
+- Working HTTPS app URL from the Firebase deployment.
+- Screenshot of Firebase Hosting showing the deployed site.
+- Screenshot of Firebase Authentication showing Google enabled.
+- Screenshot of the app's Settings → Your account showing signed-in status.
+- A brief note that the scheduler supports tasks, goals, week/month views,
+  quick notes, recurring sessions, backups, and offline PWA use.
+
+### Local checks
+
+```bash
+node --check scheduling_app_2/script.js
+node scheduling_app_2/tests.cjs
+```
